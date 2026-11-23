@@ -618,6 +618,9 @@ def generate_keyword_page(config):
           <div class="app-element-row-wrapper" id="app-list">
             {cards_combined}
           </div>
+          <div id="empty-state" class="empty-state" hidden>
+            No matching apps found.
+          </div>
         </div>
 
         <!-- SEO Article & Guide Section -->
@@ -732,19 +735,7 @@ def generate_keyword_page(config):
     </div>
   </footer>
 
-  <script>
-    const searchInput = document.getElementById("search-input");
-    const cards = document.querySelectorAll(".app-element-row");
-    if (searchInput) {{
-      searchInput.addEventListener("input", function(e) {{
-        const term = e.target.value.toLowerCase().trim();
-        cards.forEach(card => {{
-          const title = card.querySelector(".aer-title").textContent.toLowerCase();
-          card.style.display = title.includes(term) ? "" : "none";
-        }});
-      }});
-    }}
-  </script>
+  <script src="js/search.js"></script>
 </body>
 </html>
 """
@@ -1053,27 +1044,8 @@ def generate_homepage():
   </footer>
 
   <script src="js/locker.js"></script>
+  <script src="js/search.js"></script>
   <script>
-    const searchInput = document.getElementById("search-input");
-    const cards = document.querySelectorAll(".app-element-row");
-    const emptyState = document.getElementById("empty-state");
-
-    if (searchInput) {{
-      searchInput.addEventListener("input", function(e) {{
-        const term = e.target.value.toLowerCase().trim();
-        let matchCount = 0;
-        cards.forEach(card => {{
-          const title = card.querySelector(".aer-title").textContent.toLowerCase();
-          const match = title.includes(term);
-          card.style.display = match ? "" : "none";
-          if (match) matchCount++;
-        }});
-        if (emptyState) {{
-          emptyState.hidden = matchCount > 0;
-        }}
-      }});
-    }}
-
     window.startAppInstall = function(button, appName) {{
       if (button.classList.contains("active") || button.classList.contains("done")) return;
 
