@@ -103,8 +103,8 @@ def main():
     all_passed = True
     for rel_path, kw in PAGES_CHECKLIST:
         res = audit_page(rel_path, kw)
-        # Verify 30 count, 1 H1, valid hierarchy, no missing alt, canonical, schema
-        kw_ok = res["kw_count"] == 30
+        # Verify 15 count, 1 H1, valid hierarchy, no missing alt, canonical, schema
+        kw_ok = res["kw_count"] == 15
         h1_ok = res["h1_count"] == 1
         alt_ok = res["missing_alt"] == 0
         hier_ok = res["hierarchy_valid"]

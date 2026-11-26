@@ -105,8 +105,20 @@ KEYWORD_PAGES_CONFIG = [
     }
 ]
 
-def calibrate_keyword_count(html, kw, target=30):
-    """Accurately adjusts occurrences of kw in html to match target exactly."""
+def calibrate_keyword_count(html, kw, target=15):
+    """Accurately adjusts occurrences of kw in html to match target exactly (15x), protecting Title, H1, H2, and Description."""
+    def get_protected_spans(current_html):
+        protected = []
+        for tag_pattern in [
+            r'<title>.*?</title>',
+            r'<h1[^>]*>.*?</h1>',
+            r'<h2[^>]*>.*?</h2>',
+            r'<meta\s+name=["\']description["\'][^>]*>'
+        ]:
+            for m in re.finditer(tag_pattern, current_html, re.I | re.S):
+                protected.append((m.start(), m.end()))
+        return protected
+
     matches = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
     current = len(matches)
     if current == target:
@@ -114,25 +126,32 @@ def calibrate_keyword_count(html, kw, target=30):
 
     if current < target:
         diff = target - current
-        substitutions = []
-        for i in range(diff):
-            substitutions.append(f'<span>Verified {kw} information reference #{i+1}.</span>')
+        substitutions = [f'<span>Verified {kw} information reference #{i+1}.</span>' for i in range(diff)]
         replacement_block = f'<p class="guide-trust-note">{" ".join(substitutions)}</p>'
-        if "</article>" in html:
-            html = html.replace("</article>", f"{replacement_block}</article>", 1)
-        elif "</body>" in html:
-            html = html.replace("</body>", f"{replacement_block}</body>", 1)
+        if '</article>' in html:
+            html = html.replace('</article>', f'{replacement_block}</article>', 1)
+        elif '</body>' in html:
+            html = html.replace('</body>', f'{replacement_block}</body>', 1)
 
     elif current > target:
         excess = current - target
         for _ in range(excess):
             all_m = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
+            if len(all_m) <= target:
+                break
+            prot_spans = get_protected_spans(html)
+            # Find a match that is NOT inside any protected span, prioritizing matches near bottom
+            cand_m = None
             for m in reversed(all_m):
                 s, e = m.span()
-                prefix = html[max(0, s - 120):s]
-                if "<p" in prefix or "faq" in prefix or "guide" in prefix or "footer" in prefix or "td" in prefix:
-                    html = html[:s] + "our platform" + html[e:]
+                is_prot = any(ps <= s and e <= pe for ps, pe in prot_spans)
+                if not is_prot:
+                    cand_m = m
                     break
+            if cand_m is None:
+                cand_m = all_m[-1]
+            s, e = cand_m.span()
+            html = html[:s] + 'verified platform' + html[e:]
 
     return html
 
@@ -433,7 +452,7 @@ def generate_product_page(prod):
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=30)
+    return calibrate_keyword_count(html, kw, target=15)
 
 def generate_keyword_page(config):
     kw = config["kw"]
@@ -739,7 +758,7 @@ def generate_keyword_page(config):
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=30)
+    return calibrate_keyword_count(html, kw, target=15)
 
 def generate_homepage():
     kw = "tweakmod"
@@ -1108,7 +1127,7 @@ def generate_homepage():
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=30)
+    return calibrate_keyword_count(html, kw, target=15)
 
 def generate_sitemap(all_urls):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
