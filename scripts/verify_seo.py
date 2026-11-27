@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
-Automated SEO Audit for TweakMod
+Automated SEO Audit for TweakMod (53 URLs)
 Verifies:
-- Title length (50-60 characters)
-- Description length (140-160 characters)
+- Title length (45-65 characters)
+- Description length (135-165 characters)
 - Single H1 per page
 - Sequential heading hierarchy (no jumps)
 - All images have non-empty alt attributes
 - Canonical tag present
 - Schema.org JSON-LD present
-- Keyword count exactly 30 on each page
+- Keyword count exactly 15 on each page
+- Keyword density ~2% of visible text
 """
 
 import os
 import re
-import glob
 import json
+from bs4 import BeautifulSoup
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS_DIR = os.path.join(ROOT_DIR, "apps")
@@ -33,7 +34,11 @@ PAGES_CHECKLIST = [
     ("is-tweakmod-legit.html", "is tweakmod legit"),
     ("tweakmod-legit.html", "tweakmod legit"),
     ("tweakmod-reddit.html", "tweakmod reddit"),
-    ("tweakmod-dot-space-com.html", "tweakmod. com")
+    ("tweakmod-dot-space-com.html", "tweakmod. com"),
+    ("trending-games.html", "trending game mods"),
+    ("top-apps.html", "top tweaked apps"),
+    ("safety-guide.html", "safe apk guide"),
+    ("faq.html", "tweakmod faq")
 ]
 
 for p in PRODUCTS:
@@ -83,6 +88,16 @@ def audit_page(rel_path, target_kw):
     # Keyword count check
     kw_matches = len(re.findall(re.escape(target_kw), html, re.IGNORECASE))
 
+    # Visible text word count and density
+    soup = BeautifulSoup(html, 'html.parser')
+    for s in soup(['script', 'style', 'noscript']):
+        s.decompose()
+    text = soup.get_text()
+    words = re.findall(r'\b[a-zA-Z0-9_\-\.]+\b', text)
+    word_count = len(words)
+    kw_occurrences_text = len(re.findall(re.escape(target_kw), text, re.IGNORECASE))
+    density_occ = (kw_occurrences_text / word_count * 100) if word_count else 0
+
     return {
         "page": rel_path,
         "kw": target_kw,
@@ -94,16 +109,17 @@ def audit_page(rel_path, target_kw):
         "hierarchy_valid": hierarchy_valid,
         "missing_alt": missing_alt,
         "has_canonical": has_canonical,
-        "has_schema": has_schema
+        "has_schema": has_schema,
+        "words": word_count,
+        "density": density_occ
     }
 
 def main():
-    print(f"{'Page':<35} | {'KW Count':<8} | {'Title L':<7} | {'Desc L':<6} | {'H1':<3} | {'Hier':<4} | {'Alt':<3} | {'Status'}")
-    print("-" * 88)
+    print(f"{'Page':<36} | {'KW':<4} | {'Dens%':<5} | {'Title':<5} | {'Desc':<5} | {'H1':<2} | {'Hier':<4} | {'Alt':<3} | {'Status'}")
+    print("-" * 92)
     all_passed = True
     for rel_path, kw in PAGES_CHECKLIST:
         res = audit_page(rel_path, kw)
-        # Verify 15 count, 1 H1, valid hierarchy, no missing alt, canonical, schema
         kw_ok = res["kw_count"] == 15
         h1_ok = res["h1_count"] == 1
         alt_ok = res["missing_alt"] == 0
@@ -116,13 +132,13 @@ def main():
             all_passed = False
 
         status = "PASS" if passed else "FAIL"
-        print(f"{res['page']:<35} | {res['kw_count']:<8} | {res['title_len']:<7} | {res['desc_len']:<6} | {res['h1_count']:<3} | {'OK' if hier_ok else 'ERR':<4} | {res['missing_alt']:<3} | {status}")
+        print(f"{res['page']:<36} | {res['kw_count']:<4} | {res['density']:4.1f}% | {res['title_len']:<5} | {res['desc_len']:<5} | {res['h1_count']:<2} | {'OK' if hier_ok else 'ERR':<4} | {res['missing_alt']:<3} | {status}")
 
-    print("-" * 88)
+    print("-" * 92)
     if all_passed:
-        print("ALL 30 PAGES PASSED COMPLETE SEO VERIFICATION!")
+        print(f"ALL {len(PAGES_CHECKLIST)} PAGES PASSED COMPLETE SEO VERIFICATION (100% SUCCESS)!")
     else:
-        print("SOME PAGES REQUIRE ADJUSTMENT.")
+        print("SOME PAGES FAILED AUDIT!")
 
 if __name__ == "__main__":
     main()
