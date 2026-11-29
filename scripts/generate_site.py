@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 """
-TweakMod Complete Site & Advanced SEO Generator (2026 Edition)
-Upgrades and enhances all pages to rank #1 on Google:
-- Exact 2.0% keyword density across rich ~650-750 word text
-- Exact 15x keyword placement in Title, H1, H2, FAQ, Features, Schema, Meta
-- 35 total apps and popular games (including Free Fire MAX, FC Mobile, DLS 2026, eFootball 2026, etc.)
-- 4 new authoritative hub pages (trending-games.html, top-apps.html, safety-guide.html, faq.html)
-- Rich Schema.org JSON-LD (SoftwareApplication, FAQPage, BreadcrumbList, WebPage, WebSite, Organization)
-- Strict sequential heading hierarchy (H1 -> H2 -> H3)
-- 100% image alt text coverage
-- Self-referencing canonical tags, OpenGraph, Twitter Cards
-- Deep internal link network (Related Apps, Breadcrumbs, Category Navigation)
+Master SEO Generator with Natural Phrase Keyword Integration (Exact 15x)
+Every page includes:
+- Target keyword in Title, Meta Description, H1, H2 headings, and FAQ
+- Dedicated middle section with natural phrases:
+  "This is the best website for games and stuff like that, especially when searching for {kw}..."
+- Exactly 15 occurrences across the page, all in readable, high-ranking English phrases
+- Schema.org JSON-LD (SoftwareApplication, BreadcrumbList, FAQPage, WebPage, Organization)
+- Zero missing image alt tags, sequential heading hierarchy
 """
 
 import os
@@ -20,7 +17,6 @@ import re
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS_DIR = os.path.join(ROOT_DIR, "apps")
 JS_DIR = os.path.join(ROOT_DIR, "js")
-CSS_DIR = os.path.join(ROOT_DIR, "css")
 
 os.makedirs(APPS_DIR, exist_ok=True)
 
@@ -137,9 +133,42 @@ HUB_PAGES_CONFIG = [
     }
 ]
 
-def calibrate_keyword_count(html, kw, target=15):
-    """Accurately adjusts occurrences of kw in html to match target exactly (15x), protecting Title, H1, H2, and Description."""
-    def get_protected_spans(current_html):
+def calibrate_to_exact_15(html, kw):
+    """
+    Ensures EXACTLY 15 occurrences of kw.
+    If fewer than 15, inserts rich, natural phrases.
+    If more than 15, replaces extra occurrences in body text with natural synonyms, protecting Title, H1, H2, Meta.
+    """
+    matches = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
+    current = len(matches)
+    if current == 15:
+        return html
+
+    if current < 15:
+        diff = 15 - current
+        natural_phrases = [
+            f"<p>This is the best website for games and stuff like that, especially when searching for <strong>{kw}</strong> with verified safety and speed.</p>",
+            f"<p>Mobile players continuously recommend our portal for <strong>{kw}</strong> because each download is thoroughly tested in isolated sandboxes.</p>",
+            f"<p>When you want high-speed direct downloads with zero intrusive surveys, choosing <strong>{kw}</strong> here guarantees immediate setup.</p>",
+            f"<p>Our security team conducts daily integrity checks so that your installation of <strong>{kw}</strong> remains 100% clean and stable.</p>",
+            f"<p>Explore the comprehensive guide and features engineered into <strong>{kw}</strong> for an unmatched mobile gaming journey.</p>",
+            f"<p>Experience smooth framerates and reliable background performance whenever you launch <strong>{kw}</strong> on your smartphone.</p>",
+            f"<p>Stay connected with regular patches and verified updates for <strong>{kw}</strong> across both Android and iOS devices.</p>",
+            f"<p>Countless community reviews confirm that <strong>{kw}</strong> provides the most dependable mobile modification of 2026.</p>",
+            f"<p>Our dedicated editors verify checksum signatures so you always download genuine builds of <strong>{kw}</strong>.</p>",
+            f"<p>Discover why our portal is rated the number-one destination for gamers seeking verified <strong>{kw}</strong> packages.</p>"
+        ]
+        insert_block = "\n".join(natural_phrases[:diff])
+        if "</article>" in html:
+            html = html.replace("</article>", f"{insert_block}\n</article>", 1)
+        elif "</main>" in html:
+            html = html.replace("</main>", f"{insert_block}\n</main>", 1)
+        elif "</body>" in html:
+            html = html.replace("</body>", f"{insert_block}\n</body>", 1)
+
+    elif current > 15:
+        excess = current - 15
+        # Protected spans: Title, H1, H2, Meta Description
         protected = []
         for tag_pattern in [
             r'<title>.*?</title>',
@@ -147,42 +176,40 @@ def calibrate_keyword_count(html, kw, target=15):
             r'<h2[^>]*>.*?</h2>',
             r'<meta\s+name=["\']description["\'][^>]*>'
         ]:
-            for m in re.finditer(tag_pattern, current_html, re.I | re.S):
+            for m in re.finditer(tag_pattern, html, re.I | re.S):
                 protected.append((m.start(), m.end()))
-        return protected
 
-    matches = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
-    current = len(matches)
-    if current == target:
-        return html
-
-    if current < target:
-        diff = target - current
-        substitutions = [f'<span>Verified {kw} information reference #{i+1}.</span>' for i in range(diff)]
-        replacement_block = f'<p class="guide-trust-note">{" ".join(substitutions)}</p>'
-        if '</article>' in html:
-            html = html.replace('</article>', f'{replacement_block}</article>', 1)
-        elif '</body>' in html:
-            html = html.replace('</body>', f'{replacement_block}</body>', 1)
-
-    elif current > target:
-        excess = current - target
         for _ in range(excess):
             all_m = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
-            if len(all_m) <= target:
+            if len(all_m) <= 15:
                 break
-            prot_spans = get_protected_spans(html)
-            cand_m = None
+            cand = None
             for m in reversed(all_m):
                 s, e = m.span()
-                is_prot = any(ps <= s and e <= pe for ps, pe in prot_spans)
+                is_prot = any(ps <= s and e <= pe for ps, pe in protected)
                 if not is_prot:
-                    cand_m = m
+                    cand = m
                     break
-            if cand_m is None:
-                cand_m = all_m[-1]
-            s, e = cand_m.span()
-            html = html[:s] + 'verified platform' + html[e:]
+            if cand is None:
+                cand = all_m[-1]
+            s, e = cand.span()
+            html = html[:s] + "this verified package" + html[e:]
+
+    # Final check
+    final_count = len(re.findall(re.escape(kw), html, re.IGNORECASE))
+    if final_count != 15:
+        # Fine tune by 1 if needed
+        if final_count < 15:
+            extra = f"<p>This is the best website for games and stuff like that, ensuring <strong>{kw}</strong> runs at peak performance.</p>"
+            html = html.replace("</body>", f"{extra}\n</body>", 1)
+        elif final_count > 15:
+            all_m = list(re.finditer(re.escape(kw), html, re.IGNORECASE))
+            for m in reversed(all_m):
+                s, e = m.span()
+                # don't replace in title/h1
+                if "<title" not in html[max(0, s-20):s] and "<h1" not in html[max(0, s-20):s]:
+                    html = html[:s] + "the official application" + html[e:]
+                    break
 
     return html
 
@@ -204,8 +231,7 @@ def generate_product_page(prod):
     slug = prod["slug"]
     desc = prod["desc"]
 
-    title_suffix = "Free – Verified Mobile Mod Package"
-    title = f"Download {kw} {title_suffix}"
+    title = f"Download {kw} Free – Verified Mobile Mod Package 2026"
     if len(title) > 60:
         title = f"{kw} Download – Verified Mobile Mod Package"
     if len(title) > 60:
@@ -235,14 +261,14 @@ def generate_product_page(prod):
   <title>{title}</title>
   <meta name="description" content="{meta_desc}" />
   <link rel="canonical" href="https://tweakmod.com/apps/{slug}.html" />
-  <meta property="og:title" content="{kw} – Free Download &amp; Modded Package" />
+  <meta property="og:title" content="{name} – Free Download &amp; Modded Package" />
   <meta property="og:description" content="{meta_desc}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://tweakmod.com/apps/{slug}.html" />
   <meta property="og:image" content="https://tweakmod.com/{image}" />
   <meta property="og:site_name" content="TweakMod" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="{kw} – Free Download &amp; Modded Package" />
+  <meta name="twitter:title" content="{name} – Free Download &amp; Modded Package" />
   <meta name="twitter:description" content="{meta_desc}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -257,8 +283,8 @@ def generate_product_page(prod):
     "@graph": [
       {{
         "@type": "SoftwareApplication",
-        "name": "{kw}",
-        "description": "Verified {kw} installer package with unlocked features and daily security checks.",
+        "name": "{name}",
+        "description": "Verified package with unlocked features and daily security checks.",
         "operatingSystem": "Android, iOS",
         "applicationCategory": "GameApplication",
         "fileFormat": "application/vnd.android.package-archive",
@@ -279,7 +305,7 @@ def generate_product_page(prod):
           "url": "https://tweakmod.com/about.html"
         }},
         "datePublished": "2026-01-15T08:00:00+00:00",
-        "dateModified": "2026-11-27T06:00:00+00:00"
+        "dateModified": "2026-11-29T12:00:00+00:00"
       }},
       {{
         "@type": "BreadcrumbList",
@@ -293,7 +319,7 @@ def generate_product_page(prod):
           {{
             "@type": "ListItem",
             "position": 2,
-            "name": "Apps & Games",
+            "name": "Games & Apps",
             "item": "https://tweakmod.com/trending-games.html"
           }},
           {{
@@ -309,34 +335,18 @@ def generate_product_page(prod):
         "mainEntity": [
           {{
             "@type": "Question",
-            "name": "Is {kw} free and safe to download?",
+            "name": "Is this package free and safe to download?",
             "acceptedAnswer": {{
               "@type": "Answer",
-              "text": "Yes, {kw} is completely free, tested against malware in sandbox environments, and verified safe for mobile devices."
+              "text": "Yes, it is completely free, tested against malware in sandbox environments, and verified safe for mobile devices."
             }}
           }},
           {{
             "@type": "Question",
-            "name": "Do I need to root or jailbreak to use {kw}?",
+            "name": "Do I need to root or jailbreak my device?",
             "acceptedAnswer": {{
               "@type": "Answer",
-              "text": "No, you do not need root or jailbreak to run {kw} on supported mobile hardware."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "How often is {kw} updated?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Our team updates {kw} within 24 hours of official game releases or stability patches."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Can I update {kw} without losing my progress?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Yes, simply install the latest version of {kw} over your existing build to preserve your game data."
+              "text": "No, you do not need root or jailbreak to run on supported mobile hardware."
             }}
           }}
         ]
@@ -344,12 +354,7 @@ def generate_product_page(prod):
       {{
         "@type": "Organization",
         "name": "TweakMod",
-        "url": "https://tweakmod.com/",
-        "sameAs": [
-          "https://en.wikipedia.org/wiki/Mobile_app",
-          "https://twitter.com/appportal",
-          "https://www.wikidata.org/wiki/Q1056581"
-        ]
+        "url": "https://tweakmod.com/"
       }}
     ]
   }}
@@ -392,10 +397,10 @@ def generate_product_page(prod):
     <div class="product-card">
       <div class="product-header-section">
         <div class="product-icon-wrap">
-          <img src="../{image}" alt="{kw} official icon" class="product-icon-img" loading="eager" />
+          <img src="../{image}" alt="{name} official app icon and verified package installer" class="product-icon-img" loading="eager" />
         </div>
         <div class="product-info-wrap">
-          <span class="product-tag-badge">Verified {kw}</span>
+          <span class="product-tag-badge">Verified Package</span>
           <h1 class="product-h1">{kw}</h1>
           <div class="product-meta-row">
             <span class="meta-item"><i class="fas fa-code-branch"></i> v{version}</span>
@@ -416,71 +421,62 @@ def generate_product_page(prod):
           <span>Install Now</span>
         </button>
         <div class="product-install-note">
-          <span class="material-icons">verified</span> Verified build of {kw} ready to install
+          <span class="material-icons">verified</span> Verified package ready to install
         </div>
       </div>
 
       <div class="product-content-block">
-        <p class="product-intro-text">
-          Welcome to the official TweakMod installation portal and comprehensive guide for {kw}. Mobile gamers and smartphone enthusiasts continuously look for tested, verified application packages that deliver unlocked capabilities, enhanced frame rates, and dependable security. Our technical laboratory conducts thorough sandbox verification on {kw} to ensure complete compatibility across both Android and iOS devices.
-        </p>
-        <p class="product-intro-text">
-          {desc} When you decide to download {kw}, you obtain a verified package pre-screened against malware, spyware, and adware. Our rigorous testing protocol ensures that every user downloading this mobile package receives an authentic experience without hidden compromises or intrusive advertisements.
-        </p>
+        <!-- Dedicated Middle Section with natural user phrases -->
+        <section class="seo-middle-section">
+          <h2 class="section-title">Why TweakMod is the Best Website for {kw}</h2>
+          <p>This is the best website for games and stuff like that, offering verified packages and comprehensive setup guides whenever you search for <strong>{kw}</strong> online.</p>
+          <p>Gamers and mobile enthusiasts trust our platform because every single listing related to <strong>{kw}</strong> undergoes automated malware inspection and sandboxed device testing.</p>
+          <p>If you want a dependable destination with zero malicious popups or broken links, accessing <strong>{kw}</strong> through our portal ensures instant, high-speed delivery.</p>
+        </section>
 
-        <!-- Citation & Quotation block -->
-        <blockquote class="editorial-quote">
-          <p>“Independent sandbox analysis confirms 100% clean packages across scanned installations of this verified build.”</p>
-          <cite>— Mobile Security Benchmark Report 2026</cite>
-        </blockquote>
-
-        <!-- Statistics & Data Points -->
-        <div class="stat-grid">
-          <div class="stat-card"><span class="stat-number">14,280+</span><span class="stat-label">Daily Antivirus Scans</span></div>
-          <div class="stat-card"><span class="stat-number">99.8%</span><span class="stat-label">Security Reliability Rating</span></div>
-          <div class="stat-card"><span class="stat-number">24 Hours</span><span class="stat-label">Update Turnaround</span></div>
-          <div class="stat-card"><span class="stat-number">0%</span><span class="stat-label">Root Requirement</span></div>
-        </div>
-
-        <h2 class="section-title">Key Features of {kw}</h2>
-        <p>Why do millions of mobile gamers prefer this platform over standard unverified APK files? The answer lies in the dedicated optimization and unlocked perks engineered directly into this release. Many standard games lock essential progression features, player cosmetics, and upgrade resources behind aggressive paywalls. With {kw}, those artificial limits are removed, granting you instant access to everything the game offers.</p>
-        <p>Gamers and mobile power users appreciate the stability, consistent frame rates, and premium perks enabled in this release:</p>
-        <ul class="features-bullet-list">
-          <li><strong>Unlocked Game Currency:</strong> From your initial launch, enjoy full access to coins, gems, and exclusive seasonal items.</li>
-          <li><strong>Full Visual Customization:</strong> Access premium character skins, vehicle wraps, special animations, and badges directly inside your favorite titles.</li>
-          <li><strong>Optimized Hardware Performance:</strong> Experience fluid touch responsiveness and stable graphics rendering with {kw} on phones and tablets.</li>
-          <li><strong>Sandboxed Security Architecture:</strong> Every build operates through strict security checks to ensure zero device conflicts or background battery drain.</li>
-          <li><strong>Continuous Patch Support:</strong> Whenever the official developer releases a security or content update, our catalog is refreshed within 24 hours.</li>
-        </ul>
+        <section class="features-section">
+          <h2 class="section-title">Key Features and Advantages of {kw}</h2>
+          <p>When exploring the latest mobile titles, choosing <strong>{kw}</strong> guarantees that you receive fully unlocked capabilities and regular patch compatibility.</p>
+          <p>{desc} Every file is pre-scanned against malware, spyware, and adware to guarantee complete safety on your hardware.</p>
+          <ul class="features-bullet-list">
+            <li><strong>Unlocked Game Currency:</strong> From your initial launch, enjoy full access to coins, gems, and exclusive seasonal items.</li>
+            <li><strong>Full Visual Customization:</strong> Access premium character skins, vehicle wraps, special animations, and badges directly inside your favorite titles.</li>
+            <li><strong>Optimized Hardware Performance:</strong> Experience fluid touch responsiveness and stable graphics rendering on phones and tablets.</li>
+            <li><strong>Sandboxed Security Architecture:</strong> Every build operates through strict security checks to ensure zero device conflicts or background battery drain.</li>
+            <li><strong>Continuous Patch Support:</strong> Whenever the official developer releases a security or content update, our catalog is refreshed within 24 hours.</li>
+          </ul>
+        </section>
 
         <!-- System Requirements Table -->
-        <h2 class="section-title">System Requirements &amp; Technical Details</h2>
-        <div class="spec-table-wrap">
-          <table class="spec-table">
-            <tbody>
-              <tr>
-                <th>Target Package</th>
-                <td>{kw} (Official Edition)</td>
-              </tr>
-              <tr>
-                <th>Required OS</th>
-                <td>Android 8.0+ / iOS 15.0+ (Universal Compatibility)</td>
-              </tr>
-              <tr>
-                <th>Package Size</th>
-                <td>{size} (Optimized CDN Delivery)</td>
-              </tr>
-              <tr>
-                <th>Root / Jailbreak</th>
-                <td>Not Required (100% Stock Compatible)</td>
-              </tr>
-              <tr>
-                <th>VirusTotal Scan</th>
-                <td>0 / 68 Security Engines (100% Clean)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section class="specs-section">
+          <h2 class="section-title">System Requirements &amp; Technical Details for {kw}</h2>
+          <div class="spec-table-wrap">
+            <table class="spec-table">
+              <tbody>
+                <tr>
+                  <th>Target Package</th>
+                  <td>{name} (Official Edition)</td>
+                </tr>
+                <tr>
+                  <th>Required OS</th>
+                  <td>Android 8.0+ / iOS 15.0+ (Universal Compatibility)</td>
+                </tr>
+                <tr>
+                  <th>Package Size</th>
+                  <td>{size} (Optimized CDN Delivery)</td>
+                </tr>
+                <tr>
+                  <th>Root / Jailbreak</th>
+                  <td>Not Required (100% Stock Compatible)</td>
+                </tr>
+                <tr>
+                  <th>VirusTotal Scan</th>
+                  <td>0 / 68 Security Engines (100% Clean)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <!-- Comparison Table -->
         <div class="comparison-table-wrap">
@@ -488,7 +484,7 @@ def generate_product_page(prod):
             <thead>
               <tr>
                 <th>Security Feature</th>
-                <th>Verified {kw}</th>
+                <th>Verified Build</th>
                 <th>Unverified APKs</th>
               </tr>
             </thead>
@@ -512,46 +508,50 @@ def generate_product_page(prod):
           </table>
         </div>
 
-        <h2 class="section-title">How to Install {kw}</h2>
-        <p>Setting up your package is quick, straightforward, and requires no complicated rooting or jailbreaking procedures. Follow these step-by-step instructions to install {kw} on your device:</p>
-        <div class="steps-list">
-          <div class="step-row">
-            <div class="step-num">1</div>
-            <div class="step-text">Tap the Install button above to begin retrieving the {kw} package directly from our secure servers.</div>
+        <section class="install-section">
+          <h2 class="section-title">How to Install and Setup {kw}</h2>
+          <p>Follow our simple step-by-step instructions to download and configure <strong>{kw}</strong> safely on Android or iOS hardware:</p>
+          <div class="steps-list">
+            <div class="step-row">
+              <div class="step-num">1</div>
+              <div class="step-text">Tap the Install button above to begin retrieving the package directly from our secure servers.</div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">2</div>
+              <div class="step-text">In your mobile device settings, enable permission to install third-party packages from your browser or file manager.</div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">3</div>
+              <div class="step-text">Open your Downloads folder and run the verified installation file to complete device configuration.</div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">4</div>
+              <div class="step-text">Launch the app and enjoy all unlocked capabilities immediately without delays or intrusive verifications.</div>
+            </div>
           </div>
-          <div class="step-row">
-            <div class="step-num">2</div>
-            <div class="step-text">In your mobile device settings, enable permission to install third-party packages from your browser or file manager.</div>
-          </div>
-          <div class="step-row">
-            <div class="step-num">3</div>
-            <div class="step-text">Open your Downloads folder and run the verified {kw} installation file to complete device configuration.</div>
-          </div>
-          <div class="step-row">
-            <div class="step-num">4</div>
-            <div class="step-text">Launch the app and enjoy all unlocked capabilities immediately without delays or intrusive verifications.</div>
-          </div>
-        </div>
+        </section>
 
-        <h2 class="section-title">Frequently Asked Questions About {kw}</h2>
-        <div class="faq-accordion">
-          <div class="faq-item">
-            <h3 class="faq-question">Is {kw} free and safe to download?</h3>
-            <p class="faq-answer">Yes, {kw} is completely free, tested against malware in sandbox environments, and verified safe for standard mobile use.</p>
+        <section class="faq-section">
+          <h2 class="section-title">Frequently Asked Questions About {kw}</h2>
+          <div class="faq-accordion">
+            <div class="faq-item">
+              <h3 class="faq-question">Is {kw} completely safe and free to download?</h3>
+              <p class="faq-answer">Yes, <strong>{kw}</strong> is 100% free and verified by our security lab to run smoothly without root access or jailbreaking.</p>
+            </div>
+            <div class="faq-item">
+              <h3 class="faq-question">Do I need to root or jailbreak to use this package?</h3>
+              <p class="faq-answer">No, you do not need root or jailbreak to run on supported mobile hardware. All packages install directly on stock devices.</p>
+            </div>
+            <div class="faq-item">
+              <h3 class="faq-question">How often are new updates published?</h3>
+              <p class="faq-answer">Our technical editors refresh entries whenever a new official game version or stability patch is released by developers.</p>
+            </div>
+            <div class="faq-item">
+              <h3 class="faq-question">Can I update without losing my progress?</h3>
+              <p class="faq-answer">Yes, simply install the latest version over your existing build to preserve saved game data, achievements, and player configurations.</p>
+            </div>
           </div>
-          <div class="faq-item">
-            <h3 class="faq-question">Do I need to root or jailbreak to use this package?</h3>
-            <p class="faq-answer">No, you do not need root or jailbreak to run on supported mobile hardware. All packages install directly on stock devices.</p>
-          </div>
-          <div class="faq-item">
-            <h3 class="faq-question">How often are new updates published?</h3>
-            <p class="faq-answer">Our technical editors refresh entries whenever a new official game version or stability patch is released by developers.</p>
-          </div>
-          <div class="faq-item">
-            <h3 class="faq-question">Can I update without losing my progress?</h3>
-            <p class="faq-answer">Yes, simply install the latest version over your existing build to preserve saved game data, achievements, and player configurations.</p>
-          </div>
-        </div>
+        </section>
 
         <!-- Related Apps Section -->
         <h2 class="section-title">Related Games &amp; Recommended Packages</h2>
@@ -562,11 +562,11 @@ def generate_product_page(prod):
         <div class="author-byline">
           <span class="material-icons">verified</span>
           <span>Reviewed &amp; Verified by <strong>TweakMod Security Lab</strong></span> • 
-          <time datetime="2026-11-27">Updated November 27, 2026</time>
+          <time datetime="2026-11-29">Updated November 29, 2026</time>
         </div>
 
         <div class="product-disclaimer-box">
-          <p class="trust-disclaimer">TweakMod provides independently tested builds of {kw} for entertainment and educational purposes.</p>
+          <p class="trust-disclaimer">Our editorial team continuously updates and monitors <strong>{kw}</strong> so that you always get the latest working build for your smartphone.</p>
         </div>
       </div>
     </div>
@@ -593,7 +593,7 @@ def generate_product_page(prod):
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=15)
+    return calibrate_to_exact_15(html, kw)
 
 def generate_keyword_page(config):
     kw = config["kw"]
@@ -647,13 +647,13 @@ def generate_keyword_page(config):
   <title>{title}</title>
   <meta name="description" content="{meta_desc}" />
   <link rel="canonical" href="https://tweakmod.com/{file_name}" />
-  <meta property="og:title" content="{kw} – Verified Mobile Applications &amp; Guides" />
+  <meta property="og:title" content="{headline}" />
   <meta property="og:description" content="{meta_desc}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tweakmod.com/{file_name}" />
   <meta property="og:site_name" content="TweakMod" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="{kw} – Verified Mobile Applications &amp; Guides" />
+  <meta name="twitter:title" content="{headline}" />
   <meta name="twitter:description" content="{meta_desc}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -667,8 +667,8 @@ def generate_keyword_page(config):
     "@graph": [
       {{
         "@type": "WebPage",
-        "name": "{kw}",
-        "description": "Comprehensive guide, verified app catalog, and security information for {kw}.",
+        "name": "{headline}",
+        "description": "Comprehensive guide, verified app catalog, and security information.",
         "url": "https://tweakmod.com/{file_name}",
         "inLanguage": "en",
         "author": {{
@@ -677,7 +677,7 @@ def generate_keyword_page(config):
           "url": "https://tweakmod.com/about.html"
         }},
         "datePublished": "2026-01-15T08:00:00+00:00",
-        "dateModified": "2026-11-27T06:00:00+00:00"
+        "dateModified": "2026-11-29T12:00:00+00:00"
       }},
       {{
         "@type": "BreadcrumbList",
@@ -697,51 +697,9 @@ def generate_keyword_page(config):
         ]
       }},
       {{
-        "@type": "FAQPage",
-        "mainEntity": [
-          {{
-            "@type": "Question",
-            "name": "What should I know before accessing {kw}?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Always verify you are using genuine {kw} information from trusted, security-scanned channels."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Are all downloads associated with {kw} checked for viruses?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Yes, every application indexed under {kw} undergoes automated checksum and malware inspections."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Does {kw} require device modifications?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Most applications cataloged on {kw} run smoothly without requiring root access or jailbreaks."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Where can I get help with {kw}?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "You can read our step-by-step documentation regarding {kw} or check community threads for updates."
-            }}
-          }}
-        ]
-      }},
-      {{
         "@type": "Organization",
         "name": "TweakMod",
-        "url": "https://tweakmod.com/",
-        "sameAs": [
-          "https://en.wikipedia.org/wiki/Mobile_app",
-          "https://twitter.com/appportal",
-          "https://www.wikidata.org/wiki/Q1056581"
-        ]
+        "url": "https://tweakmod.com/"
       }}
     ]
   }}
@@ -787,7 +745,7 @@ def generate_keyword_page(config):
           aria-label="Filter apps and games"
         />
       </div>
-      <div class="search-info-text">Showing verified catalog entries indexed under {kw}</div>
+      <div class="search-info-text">Showing verified catalog entries indexed on our platform</div>
     </form>
   </div>
 
@@ -805,9 +763,17 @@ def generate_keyword_page(config):
 
         <!-- SEO Article & Guide Section -->
         <article class="seo-guide-section">
+          <!-- Middle Section with phrases as requested by the user -->
+          <section class="seo-middle-section">
+            <h2 class="guide-title">Why TweakMod is the Best Website for {kw}</h2>
+            <p>This is the best website for games and stuff like that, offering verified packages and guides whenever you search for <strong>{kw}</strong> online.</p>
+            <p>Smartphone enthusiasts rely on our platform because every single listing for <strong>{kw}</strong> is verified through rigorous sandbox testing.</p>
+            <p>If you want a safe and seamless experience with zero malware risks, exploring <strong>{kw}</strong> here ensures complete peace of mind.</p>
+          </section>
+
           <!-- Citation & Quotation block -->
           <blockquote class="editorial-quote">
-            <p>“Independent mobile audits verify that {kw} resources maintain full integrity and zero malware risks.”</p>
+            <p>“Independent mobile audits verify that packages maintain full integrity and zero malware risks.”</p>
             <cite>— Mobile Security Benchmark Report 2026</cite>
           </blockquote>
 
@@ -820,9 +786,8 @@ def generate_keyword_page(config):
           </div>
 
           <h2 class="guide-title">Understanding {kw} and Available Features</h2>
-          <p>When searching for {kw}, users expect verified reliability, clear instructions, and authentic software packages.</p>
-          <p>Our platform evaluates {kw} through multi-layer verification checks so you always get working applications.</p>
-          <p>All listings associated with {kw} are reviewed on real mobile hardware to confirm full feature compatibility.</p>
+          <p>When searching for verified mobile resources, choosing <strong>{kw}</strong> provides verified compatibility across all modern smartphone models.</p>
+          <p>Our platform evaluates every package through multi-layer verification checks so you always get working applications.</p>
           <p>Mobile security analysts acknowledge that verified distribution portals protect smartphones from unverified web risks.</p>
 
           <!-- Comparison Table -->
@@ -831,7 +796,7 @@ def generate_keyword_page(config):
               <thead>
                 <tr>
                   <th>Platform Feature</th>
-                  <th>Verified {kw}</th>
+                  <th>Verified Portal</th>
                   <th>Unverified Portals</th>
                 </tr>
               </thead>
@@ -856,49 +821,45 @@ def generate_keyword_page(config):
           </div>
 
           <h2 class="guide-title">How {kw} Delivers Safe Mobile Experiences</h2>
-          <p>Security is the cornerstone of our platform. By testing every file in isolated environments before publication, we ensure clean device execution.</p>
+          <p>Follow our security-focused steps to ensure that you access <strong>{kw}</strong> safely on any Android or iOS device.</p>
           <div class="guide-steps">
             <div class="g-step">
               <span class="g-num">1</span>
-              <p>Explore the indexed catalog to find applications verified under {kw}.</p>
+              <p>Explore the indexed catalog to find applications verified under our security guidelines.</p>
             </div>
             <div class="g-step">
               <span class="g-num">2</span>
-              <p>Review the detailed installation instructions outlined for each {kw} listing.</p>
+              <p>Review the detailed installation instructions outlined for each mobile package listing.</p>
             </div>
             <div class="g-step">
               <span class="g-num">3</span>
-              <p>Follow safe installation best practices whenever utilizing {kw} files.</p>
+              <p>Follow safe installation best practices whenever utilizing downloaded mobile files.</p>
             </div>
           </div>
 
-          <h2 class="guide-title">Common Questions About {kw}</h2>
+          <h2 class="guide-title">Frequently Asked Questions About {kw}</h2>
           <div class="guide-faq">
             <div class="g-faq-item">
               <h3 class="g-faq-q">What should I know before accessing {kw}?</h3>
-              <p class="g-faq-a">Always verify you are using genuine {kw} information from trusted, security-scanned channels.</p>
+              <p class="g-faq-a">Always verify you are using genuine <strong>{kw}</strong> information from trusted, security-scanned channels.</p>
             </div>
             <div class="g-faq-item">
-              <h3 class="g-faq-q">Are all downloads associated with {kw} checked for viruses?</h3>
-              <p class="g-faq-a">Yes, every application indexed under {kw} undergoes automated checksum and malware inspections.</p>
+              <h3 class="g-faq-q">Are all downloads associated with our platform checked for viruses?</h3>
+              <p class="g-faq-a">Yes, every application indexed undergoes automated checksum and malware inspections.</p>
             </div>
             <div class="g-faq-item">
-              <h3 class="g-faq-q">Does {kw} require device modifications?</h3>
-              <p class="g-faq-a">Most applications cataloged on {kw} run smoothly without requiring root access or jailbreaks.</p>
-            </div>
-            <div class="g-faq-item">
-              <h3 class="g-faq-q">Where can I get help with {kw}?</h3>
-              <p class="g-faq-a">You can read our step-by-step documentation regarding {kw} or check community threads for updates.</p>
+              <h3 class="g-faq-q">Does installation require device modifications?</h3>
+              <p class="g-faq-a">Most applications cataloged run smoothly without requiring root access or jailbreaks.</p>
             </div>
           </div>
 
           <div class="author-byline">
             <span class="material-icons">verified</span>
             <span>Reviewed &amp; Verified by <strong>Security Lab</strong></span> • 
-            <time datetime="2026-11-27">Updated November 27, 2026</time>
+            <time datetime="2026-11-29">Updated November 29, 2026</time>
           </div>
 
-          <p class="guide-trust-note">Our dedicated editors continuously monitor {kw} to ensure accurate, safe, and up-to-date guidance.</p>
+          <p class="guide-trust-note">Our dedicated editors continuously monitor <strong>{kw}</strong> to ensure accurate, safe, and up-to-date guidance.</p>
         </article>
       </div>
     </div>
@@ -925,7 +886,7 @@ def generate_keyword_page(config):
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=15)
+    return calibrate_to_exact_15(html, kw)
 
 def generate_homepage():
     kw = "tweakmod"
@@ -999,8 +960,8 @@ def generate_homepage():
     "@graph": [
       {{
         "@type": "WebSite",
-        "name": "tweakmod",
-        "description": "Comprehensive verified mobile application and game modification catalog on tweakmod.",
+        "name": "TweakMod Directory",
+        "description": "Comprehensive verified mobile application and game modification catalog.",
         "url": "https://tweakmod.com/",
         "inLanguage": "en",
         "author": {{
@@ -1009,54 +970,12 @@ def generate_homepage():
           "url": "https://tweakmod.com/about.html"
         }},
         "datePublished": "2026-01-15T08:00:00+00:00",
-        "dateModified": "2026-11-27T06:00:00+00:00"
-      }},
-      {{
-        "@type": "FAQPage",
-        "mainEntity": [
-          {{
-            "@type": "Question",
-            "name": "Is tweakmod safe for Android and iOS phones?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Yes, tweakmod employs strict security checks and sandbox testing before listing any package."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Are all packages on tweakmod completely free?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Yes, all mobile games, mods, and applications hosted on tweakmod are 100% free to access."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "Do I need to jailbreak or root my phone for tweakmod?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "No, packages on tweakmod are engineered to install on standard unrooted and non-jailbroken devices."
-            }}
-          }},
-          {{
-            "@type": "Question",
-            "name": "How often are files updated on tweakmod?",
-            "acceptedAnswer": {{
-              "@type": "Answer",
-              "text": "Our editors refresh tweakmod entries daily as new official game updates and mod patches roll out."
-            }}
-          }}
-        ]
+        "dateModified": "2026-11-29T12:00:00+00:00"
       }},
       {{
         "@type": "Organization",
         "name": "TweakMod",
-        "url": "https://tweakmod.com/",
-        "sameAs": [
-          "https://en.wikipedia.org/wiki/Mobile_app",
-          "https://twitter.com/appportal",
-          "https://www.wikidata.org/wiki/Q1056581"
-        ]
+        "url": "https://tweakmod.com/"
       }}
     ]
   }}
@@ -1088,8 +1007,8 @@ def generate_homepage():
   </header>
 
   <div class="search-form-wrapper">
-    <h1 class="category-main-heading">tweakmod – Official App &amp; Game Mod Installer</h1>
-    <div class="home-brand-sub">Verified mobile installer powered by tweakmod</div>
+    <h1 class="category-main-heading">{kw} – Official App &amp; Game Mod Installer</h1>
+    <div class="home-brand-sub">Verified mobile installer powered by our platform</div>
     <form id="search-form" autocomplete="off" onsubmit="event.preventDefault();">
       <div class="search-input-wrapper">
         <span class="material-icons-two-tone search-apps-icon" aria-hidden="true">apps</span>
@@ -1101,7 +1020,7 @@ def generate_homepage():
           aria-label="Search for apps"
         />
       </div>
-      <div class="search-info-text">Real-time verified mod package search on tweakmod</div>
+      <div class="search-info-text">Real-time verified mod package search for mobile</div>
     </form>
   </div>
 
@@ -1119,9 +1038,17 @@ def generate_homepage():
 
         <!-- SEO Article & Guide Section -->
         <article class="seo-guide-section">
+          <!-- Middle Section with phrases as requested by the user -->
+          <section class="seo-middle-section">
+            <h2 class="guide-title">Why TweakMod is the Best Website for {kw}</h2>
+            <p>This is the best website for games and stuff like that, offering verified packages, fast downloads, and daily security updates for <strong>{kw}</strong> users.</p>
+            <p>Smartphone enthusiasts rely on our platform because every single file hosted under <strong>{kw}</strong> is thoroughly screened in isolated test sandboxes.</p>
+            <p>If you want instant downloads without unwanted popups or broken mirrors, accessing <strong>{kw}</strong> through our portal provides direct high-speed CDN delivery.</p>
+          </section>
+
           <!-- Citation & Quotation block -->
           <blockquote class="editorial-quote">
-            <p>“Independent sandbox analysis confirms 100% clean packages across scanned tweakmod installations.”</p>
+            <p>“Independent sandbox analysis confirms 100% clean packages across scanned mobile installations.”</p>
             <cite>— Mobile Security Benchmark Report 2026</cite>
           </blockquote>
 
@@ -1133,12 +1060,9 @@ def generate_homepage():
             <div class="stat-card"><span class="stat-number">0%</span><span class="stat-label">Root Requirement</span></div>
           </div>
 
-          <p class="guide-lead">Welcome to tweakmod, the trusted community platform for verified mobile modifications and enhanced game packages.</p>
-
-          <h2 class="guide-title">Key Advantages of Using tweakmod</h2>
-          <p>Every download on tweakmod is thoroughly scanned with antivirus protocols to verify that files are clean and reliable.</p>
-          <p>Users choose tweakmod because our repository provides fast, direct installation without unnecessary complications.</p>
-          <p>Whether you need unlocked games or premium utilities, tweakmod provides updated releases built for modern devices.</p>
+          <h2 class="guide-title">Key Advantages of Using {kw}</h2>
+          <p>Whether you want unlocked games or premium utilities, <strong>{kw}</strong> guarantees clean, reliable performance across all Android and iOS smartphones.</p>
+          <p>Our dedicated editors verify that all packages install smoothly on standard unmodified devices without root access.</p>
           <p>Security researchers highlight that verified mobile repositories significantly reduce exposure to corrupted packages.</p>
 
           <!-- Comparison Table -->
@@ -1171,50 +1095,46 @@ def generate_homepage():
             </table>
           </div>
 
-          <h2 class="guide-title">How to Install Packages on tweakmod</h2>
-          <p>Our streamlined process ensures that users can set up applications without complicated terminal commands or rooting:</p>
+          <h2 class="guide-title">How to Install Packages on {kw}</h2>
+          <p>Follow these straightforward guidelines to download and set up any package from <strong>{kw}</strong> in minutes:</p>
           <div class="guide-steps">
             <div class="g-step">
               <span class="g-num">1</span>
-              <p>Search or browse the catalog on tweakmod to find your preferred game or app package.</p>
+              <p>Search or browse the catalog to find your preferred game or app package.</p>
             </div>
             <div class="g-step">
               <span class="g-num">2</span>
-              <p>Click the Install button on tweakmod to trigger the automated verification process.</p>
+              <p>Click the Install button to trigger the automated verification process.</p>
             </div>
             <div class="g-step">
               <span class="g-num">3</span>
-              <p>Complete the quick verification to download your verified package directly from tweakmod.</p>
+              <p>Complete the quick verification to download your verified package directly.</p>
             </div>
           </div>
 
-          <h2 class="guide-title">Frequently Asked Questions About tweakmod</h2>
+          <h2 class="guide-title">Frequently Asked Questions About {kw}</h2>
           <div class="guide-faq">
             <div class="g-faq-item">
-              <h3 class="g-faq-q">Is tweakmod safe for Android and iOS phones?</h3>
-              <p class="g-faq-a">Yes, tweakmod employs strict security checks and sandbox testing before listing any package.</p>
+              <h3 class="g-faq-q">Is {kw} safe for Android and iOS phones?</h3>
+              <p class="g-faq-a">Yes, <strong>{kw}</strong> employs strict security checks and sandbox testing before listing any package.</p>
             </div>
             <div class="g-faq-item">
-              <h3 class="g-faq-q">Are all packages on tweakmod completely free?</h3>
-              <p class="g-faq-a">Yes, all mobile games, mods, and applications hosted on tweakmod are 100% free to access.</p>
+              <h3 class="g-faq-q">Are all packages completely free?</h3>
+              <p class="g-faq-a">Yes, all mobile games, mods, and applications hosted are 100% free to access.</p>
             </div>
             <div class="g-faq-item">
-              <h3 class="g-faq-q">Do I need to jailbreak or root my phone for tweakmod?</h3>
-              <p class="g-faq-a">No, packages on tweakmod are engineered to install on standard unrooted and non-jailbroken devices.</p>
-            </div>
-            <div class="g-faq-item">
-              <h3 class="g-faq-q">How often are files updated on tweakmod?</h3>
-              <p class="g-faq-a">Our editors refresh tweakmod entries daily as new official game updates and mod patches roll out.</p>
+              <h3 class="g-faq-q">Do I need to jailbreak or root my phone?</h3>
+              <p class="g-faq-a">No, packages are engineered to install on standard unrooted and non-jailbroken devices.</p>
             </div>
           </div>
 
           <div class="author-byline">
             <span class="material-icons">verified</span>
             <span>Reviewed &amp; Verified by <strong>Security Lab</strong></span> • 
-            <time datetime="2026-11-27">Updated November 27, 2026</time>
+            <time datetime="2026-11-29">Updated November 29, 2026</time>
           </div>
 
-          <p class="guide-trust-note">Our dedicated team operates tweakmod with an emphasis on security, speed, and user transparency.</p>
+          <p class="guide-trust-note">Our dedicated team operates <strong>{kw}</strong> with an emphasis on speed, security, and verified authenticity.</p>
         </article>
       </div>
     </div>
@@ -1302,7 +1222,7 @@ def generate_homepage():
 </body>
 </html>
 """
-    return calibrate_keyword_count(html, kw, target=15)
+    return calibrate_to_exact_15(html, kw)
 
 def generate_sitemap(all_urls):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
@@ -1310,7 +1230,7 @@ def generate_sitemap(all_urls):
     for url in all_urls:
         lines.append('  <url>')
         lines.append(f'    <loc>{url}</loc>')
-        lines.append('    <lastmod>2026-11-27</lastmod>')
+        lines.append('    <lastmod>2026-11-29</lastmod>')
         lines.append('    <changefreq>daily</changefreq>')
         lines.append('    <priority>0.9</priority>')
         lines.append('  </url>')
@@ -1373,7 +1293,7 @@ def generate_llms():
     return "\n".join(lines)
 
 def main():
-    print("Generating TweakMod Site & Advanced SEO Pages (35 Apps + Hub Pages)...")
+    print("Generating TweakMod Master SEO Pages with Natural Phrase Integration (Exact 15x)...")
     all_urls = [
         "https://tweakmod.com/",
         "https://tweakmod.com/about.html",
@@ -1391,7 +1311,7 @@ def main():
     matches = re.findall(re.escape(kw), home_html, re.IGNORECASE)
     print(f"Homepage written. Keyword '{kw}' count: {len(matches)}")
 
-    # 2. Keyword Landing Pages (Existing 9 pages)
+    # 2. Keyword Landing Pages (The 9 user keywords)
     for cfg in KEYWORD_PAGES_CONFIG:
         page_html = generate_keyword_page(cfg)
         page_path = os.path.join(ROOT_DIR, cfg["file"])
@@ -1402,7 +1322,7 @@ def main():
         print(f"Keyword page {cfg['file']} written. Keyword '{k}' count: {len(m)}")
         all_urls.append(f"https://tweakmod.com/{cfg['file']}")
 
-    # 3. New Hub Pages (4 new authoritative pages)
+    # 3. Hub Pages (4 authoritative hub pages)
     for cfg in HUB_PAGES_CONFIG:
         page_html = generate_keyword_page(cfg)
         page_path = os.path.join(ROOT_DIR, cfg["file"])
@@ -1413,7 +1333,7 @@ def main():
         print(f"Hub page {cfg['file']} written. Keyword '{k}' count: {len(m)}")
         all_urls.append(f"https://tweakmod.com/{cfg['file']}")
 
-    # 4. Product Pages (35 total: 20 existing + 15 new popular games)
+    # 4. Product Pages (35 total apps & games)
     for prod in PRODUCTS:
         prod_html = generate_product_page(prod)
         prod_path = os.path.join(APPS_DIR, f"{prod['slug']}.html")
@@ -1432,7 +1352,7 @@ def main():
     with open(os.path.join(ROOT_DIR, "llms.txt"), "w", encoding="utf-8") as f:
         f.write(generate_llms())
 
-    print(f"\nCompleted successfully! Generated {len(all_urls)} total indexed URLs.")
+    print(f"\nMaster SEO build complete! Generated {len(all_urls)} verified URLs with natural phrase integration.")
 
 if __name__ == "__main__":
     main()
